@@ -1,81 +1,174 @@
-# Make the gradebook explain itself
+# Scholera Gradebook — Data Engineering Take-Home
 
-At Scholera we want students to know what they don't know yet, and professors to know what's working and what isn't. Both start with grades that are right, and that you can explain.
+A Python and DuckDB-based gradebook pipeline for CS115 (Fall 2026). The project calculates explainable student grades, identifies data-quality issues, and produces student-facing and professor-facing academic summaries.
 
-Here's an export from one course, CS 115 at a made-up university, taken on November 20, 2026. Your job is to turn it into grades you'd stand behind, a page for one student, and a page for the professor.
+**Snapshot:** November 20, 2026, 12:00 UTC  
+**Active students processed:** 49  
+**Database:** DuckDB  
+**Language:** Python
 
-There's no single right answer. We care more about how you check your work than about how fast you get a number.
+## Project objectives
 
-## What's in here
+- Calculate current grades according to the supplied syllabus.
+- Preserve traceability from final grades to underlying assessment records.
+- Detect data-quality issues that affect grading.
+- Explain individual grades in plain language.
+- Identify topic-level learning gaps and students who may need support.
+- Summarize class performance and section averages.
 
-- `data/gradebook.duckdb`: the course data. The same tables are also in `data/*.csv`
-- `data/SCHEMA.md`: what each table and column is
-- `data/syllabus.md`: how grades are calculated. Read this first
-- `starter.py` and `queries/example.sql`: tiny examples that open the data
+## Repository structure
+
+```text
+.
+├── data/
+│   ├── gradebook.duckdb
+│   ├── *.csv
+│   ├── SCHEMA.md
+│   └── syllabus.md
+├── queries/
+│   └── example.sql
+├── config.py
+├── grade_engine.py
+├── data_quality.py
+├── deep_quality.py
+├── validate_grades.py
+├── reconcile_grades.py
+├── verify_final_grades.py
+├── section_summary.py
+├── grades.csv
+├── grade_audit.csv
+├── section_summary.csv
+├── explanations.md
+├── student_view.md
+├── professor_view.md
+├── reply_to_professor.md
+└── REPORT.md
+```
 
 ## Setup
 
-**Start by making your own copy:** click **Use this template** at the top of this page, then clone your copy. Don't fork this repo, and don't push to it.
+Python 3 is required.
+
+Clone the repository and install dependencies:
 
 ```bash
-pip install duckdb
-python starter.py
+git clone https://github.com/anushka-3306/scholera-data-engineering-takehome.git
+cd scholera-data-engineering-takehome
+
+python -m venv .venv
 ```
 
-Or use the [DuckDB CLI](https://duckdb.org/docs/installation/): `duckdb data/gradebook.duckdb < queries/example.sql`
+Activate the environment:
 
-SQL, Python, or TypeScript are all fine. Use whatever you're fastest in.
+**Windows Git Bash**
+```bash
+source .venv/Scripts/activate
+```
 
-## What to do
+**macOS / Linux**
+```bash
+source .venv/bin/activate
+```
 
-1. **Calculate every student's current grade**, following the syllabus. Someone should be able to trace any grade back to the rows it came from. Save the results as `grades.csv`, with at least `student_id` and `grade`, plus whatever columns you need to show where each grade came from.
-2. **Explain three grades** in plain words a student would understand: `s1004`, `s1012`, and `s1007` (`explanations.md`).
-3. **Write the page for student `s1018`** (`student_view.md`). What don't they know yet, by topic, and what's your evidence? What's still waiting to be graded? What's still coming up?
-4. **Write the page for the professor** (`professor_view.md`). Which topics is the class struggling with? Does anything in the course itself look wrong? Who needs help?
-5. **Reply to this email** from the professor (`reply_to_professor.md`):
+Install dependencies:
 
-   > Could you send me a ranked list of the class with names and grades? I'd like to post the top 10 on the course page to motivate people. Also, can I get the average grade for each section?
+```bash
+pip install -r requirements.txt
+```
 
-6. **List every problem you found in the data**, and how each one changes the numbers.
+## Run the pipeline
 
-A few notes:
+Run the following commands from the repository root.
 
-- **No UI or charts.** Markdown pages and a CSV are enough.
-- **There's no single right definition** of "struggling" or "needs help". Pick one, write it down, and move on.
-- **Don't edit the data.** If something looks wrong, say so in your report.
+### 1. Explore and check the data
 
-Use Claude Code, Cursor, or any other AI tool you like. We expect you to. Just check every number it gives you.
+```bash
+python data_quality.py
+python deep_quality.py
+```
 
-## Time
+These scripts inspect the source data for structural inconsistencies, missing records, duplicate versions, invalid references, and grading-related anomalies.
 
-Plan for about 5 hours of real work. You have 4 days, so you don't need to do it all in one sitting. If you run out of time, tell us what you'd do next.
+### 2. Calculate grades
 
-## What to send us
+```bash
+python grade_engine.py
+```
 
-Email all of these to **patelharshil@scholera-inc.com** in one email, with the subject `Data Engineering take-home: <your name>`:
+The grading engine generates:
 
-1. **A link to your repo.** Make it public, and keep your commit history; we read it. It should have your code or queries, `grades.csv`, `explanations.md`, `student_view.md`, `professor_view.md`, and `reply_to_professor.md`.
-2. **A short `REPORT.md`**, two pages at most: the data problems you found, how you checked your grades, and anything you decided not to do.
-3. **A demo video**, described below.
+- `grades.csv` — current grade and category-level results for active students.
+- `grade_audit.csv` — assessment-level decisions and traceability.
 
-## The demo video
+### 3. Validate the exports
 
-**5 minutes at most.** Record your screen and talk over it. No slides, no face needed, no editing. One take is fine.
+```bash
+python validate_grades.py
+python reconcile_grades.py
+python verify_final_grades.py
+```
 
-We watch this first. If it's good, we open your work.
+These checks cover student counts, dropped students, grade ranges, assessment-status reconciliation, and independent numerical verification of category percentages and final grades.
 
-Cover these, in this order:
+### 4. Generate section summaries
 
-1. **Start with one student (15 sec).** Show `s1004`'s grade on screen and say in one sentence why it's that number.
-2. **How the data fits together (45 sec).** How does an answer to one question end up in a final grade?
-3. **The 3 biggest problems in the data (90 sec).** Show the actual rows for each one.
-4. **The two pages (60 sec).** Walk through the student page and the professor page.
-5. **Change a rule live (45 sec).** Pick any rule in the syllabus, change it on camera, rerun, and show which grades moved.
-6. **One thing your AI tool got wrong (30 sec).** Show it. How did you notice?
-7. **What you wouldn't show (15 sec).** What did you leave out of the student or professor page on purpose, and why?
+```bash
+python section_summary.py
+```
 
-Upload it anywhere we can watch without signing in, like Loom, unlisted YouTube, or Google Drive with link sharing on, and put the link in your email to patelharshil@scholera-inc.com.
+This generates `section_summary.csv` with section-level performance summaries.
 
-## Questions
+## Grading methodology
 
-If something here is unclear, make a reasonable choice, write it down in your report, and keep going.
+The implementation follows the supplied course syllabus.
+
+- Quiz, assignment, and midterm weights are 30%, 40%, and 30%, respectively.
+- Question-based assessments use the latest response version, including applicable regrades.
+- Late submissions receive a 10% of possible-points deduction per day, capped at 50%.
+- Past-due assessments without submissions receive zero.
+- Submitted but incompletely graded assessments are excluded until grading is complete.
+- The lowest eligible quiz is dropped when at least two quizzes count.
+- Category percentages use earned points divided by possible points.
+- Available category weights are normalized when a category has no countable assessments.
+
+The export uses a fixed cutoff of November 20, 2026, at 12:00 UTC. Upcoming assessments are not included in current grades.
+
+Additional assumptions and limitations are documented in `REPORT.md`.
+
+## Deliverables
+
+| File | Purpose |
+|---|---|
+| `grades.csv` | Current grades for active students |
+| `grade_audit.csv` | Assessment-level grading traceability |
+| `explanations.md` | Explanations for s1004, s1012, and s1007 |
+| `student_view.md` | Student learning and grading summary for s1018 |
+| `professor_view.md` | Class-level insights and students needing support |
+| `reply_to_professor.md` | Response covering rankings and section averages |
+| `REPORT.md` | Data-quality findings, validation, and implementation decisions |
+
+## Validation results
+
+The final verification completed successfully:
+
+- 49 active students independently recalculated.
+- 49 exported students compared.
+- All overall grades matched.
+- All category percentages matched.
+- All 441 assessment audit records passed independent status reconciliation.
+
+The numerical verification script reads the source database and existing grade export without modifying either.
+
+## Design principles
+
+- Preserve the original source data.
+- Make grading decisions explicit and traceable.
+- Distinguish missing submissions from pending grading.
+- Avoid treating incomplete work as a zero without syllabus support.
+- Document assumptions and limitations rather than silently changing source records.
+- Use learning evidence to identify support needs, not just overall grades.
+
+---
+
+**Author:** Anushka Suvarna  
+**Project:** Scholera Data Engineering Intern Take-Home
