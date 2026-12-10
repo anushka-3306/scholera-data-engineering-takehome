@@ -33,7 +33,7 @@ Initial and deeper validation identified the following conditions:
 
 The six multiple-response cases correspond to recorded regrades. The latest response version was selected using grading timestamp and deterministic tie-breakers. Historical old-score differences were treated as part of the regrading history rather than automatically classified as additional defects.
 
-Two active records, `s9001` (Test Student) and `s9002` (Sandbox TA), appear to be test or sandbox accounts. They were retained because the source enrollment data marks them active and the syllabus does not define an exclusion rule. They are flagged for instructor confirmation and excluded only from the provisional merit ranking.
+Two active records, `s9001` (Test Student) and `s9002` (Sandbox TA), appear to be test or sandbox accounts. They were retained because the source enrollment data marks them active and the syllabus does not define an exclusion rule. They are flagged for instructor confirmation and excluded only from the provisional merit ranking. This reporting decision does not alter the official grade export.
 
 ## 3. Grading Methodology
 
@@ -43,7 +43,7 @@ The grade engine applies the syllabus rules in order:
 2. Apply a late penalty of 10% of the assessment's possible points per late day, capped at 50%. Any part of a day counts as a full day.
 3. Assign zero to past-due assessments with no submission.
 4. Exclude submitted but incompletely graded assessments rather than treating them as zero.
-5. Drop the lowest quiz when at least two quizzes count.
+5. Drop the lowest eligible quiz by percentage when at least two quizzes are eligible, including past-due non-submissions recorded as zero.
 6. Calculate category percentages using total earned points divided by total possible points.
 7. Calculate the weighted current grade using quiz (30%), assignment (40%), and midterm (30%) weights. If a category has no countable assessment, normalize the remaining category weights.
 
@@ -57,13 +57,15 @@ The generated grade export was checked against active enrollment records and gra
 
 | Validation | Result |
 |---|---|
-| Active enrollment records | 49 |
+| Active CS115 students | 49 |
 | Exported student grades | 49 |
 | Unique exported student IDs | 49 |
 | Dropped students excluded | Pass |
 | Grade range between 0 and 100 | Pass |
 | Assessment audit rows | 441 |
 | Upcoming assessments excluded | 2 |
+| Independent assessment-status reconciliation | 441/441 matched |
+| Assessment-status mismatches | 0 |
 
 The 441 assessment audit records reconcile as follows:
 
@@ -74,6 +76,10 @@ The 441 assessment audit records reconcile as follows:
 | Excluded – ungraded | 7 |
 | Zero – no submission | 9 |
 | **Total** | **441** |
+
+An independent SQL-based reconciliation was performed against the raw database. All 441 source assessment records matched their corresponding audit records, with zero assessment-status mismatches. The export also contained 49 unique student IDs, and all grades were within the 0–100 range.
+
+This reconciliation validates assessment status and export coverage; it does not independently recompute every weighted final grade.
 
 The audit row count is consistent with 49 active students and nine assessments due by the cutoff.
 
@@ -110,10 +116,11 @@ Seven Assignment 3 submissions and five midterm Question 9 responses remain ungr
 - Topic support flags use a screening threshold of at least three graded questions and performance of 40% or below. They should guide instructor review rather than be treated as definitive judgments.
 - A partial assessment response with missing question rows would require a policy decision on whether missing answers should count as zero. No such partial-response case was identified in the validation output.
 - The score floor at zero is an implementation assumption and should be confirmed if the course has a different policy.
+- Independent reconciliation checked assessment statuses and export coverage, not every weighted numerical grade.
 
 ## 7. Conclusion
 
-The pipeline produces 49 current grade records and 441 assessment-level audit records, with validation checks passing for enrollment coverage, uniqueness, grade bounds, and dropped-student exclusion.
+The pipeline produces 49 current grade records and 441 assessment-level audit records, with validation checks passing for enrollment coverage, uniqueness, grade bounds, dropped-student exclusion, and independent assessment-status reconciliation.
 
 It also distinguishes missing submissions from submitted but ungraded work, handles regrades without double-counting, and provides traceable explanations for individual grades.
 
